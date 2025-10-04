@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { MessageSquare, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ export default function Messages() {
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
   const { toast } = useToast();
+  const wsRef = useRef<WebSocket | null>(null);
 
   const { data: messages = [] } = useQuery<MessageWithUser[]>({
     queryKey: ["/api/messages/all"],
@@ -28,6 +29,47 @@ export default function Messages() {
   const { data: currentUser } = useQuery<User>({
     queryKey: ["/api/user/me"],
   });
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const socket = new WebSocket(wsUrl);
+
+    socket.onopen = () => {
+      console.log('WebSocket connected');
+      socket.send(JSON.stringify({ type: 'auth', userId: currentUser.id }));
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'new_message') {
+          queryClient.invalidateQueries({ queryKey: ["/api/messages/all"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/messages"] });
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+      }
+    };
+
+    socket.onerror = (error) => {
+      console.error('WebSocket error:', error);
+    };
+
+    socket.onclose = () => {
+      console.log('WebSocket disconnected');
+    };
+
+    wsRef.current = socket;
+
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, [currentUser?.id]);
 
   const sendMutation = useMutation({
     mutationFn: async (data: { receiverId: string; content: string; listingId?: string }) => {

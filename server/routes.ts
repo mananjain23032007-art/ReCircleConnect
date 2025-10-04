@@ -1,11 +1,49 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertUserSchema, insertListingSchema, insertMessageSchema, insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 
+interface AuthenticatedWebSocket extends WebSocket {
+  userId?: string;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   let currentUserId: string | null = "demo-user-1";
+  
+  const httpServer = createServer(app);
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  wss.on('connection', (ws: AuthenticatedWebSocket) => {
+    console.log('WebSocket client connected');
+
+    ws.on('message', (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+        if (message.type === 'auth' && message.userId) {
+          ws.userId = message.userId;
+          console.log('WebSocket authenticated for user:', message.userId);
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+      }
+    });
+
+    ws.on('close', () => {
+      console.log('WebSocket client disconnected');
+    });
+  });
+
+  function sendMessageToUsers(userIds: string[], message: any) {
+    wss.clients.forEach((client: AuthenticatedWebSocket) => {
+      if (client.readyState === WebSocket.OPEN && 
+          client.userId && 
+          userIds.includes(client.userId)) {
+        client.send(JSON.stringify(message));
+      }
+    });
+  }
 
   app.post("/api/auth/register", async (req, res) => {
     try {
@@ -314,6 +352,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const message = await storage.createMessage(data);
+      
+      const sender = await storage.getUser(message.senderId);
+      const receiver = await storage.getUser(message.receiverId);
+      
+      sendMessageToUsers([message.senderId, message.receiverId], {
+        type: 'new_message',
+        message: { ...message, sender, receiver }
+      });
+      
       res.json(message);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -366,8 +413,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Internal server error" });
     }
   });
-
-  const httpServer = createServer(app);
 
   return httpServer;
 }
