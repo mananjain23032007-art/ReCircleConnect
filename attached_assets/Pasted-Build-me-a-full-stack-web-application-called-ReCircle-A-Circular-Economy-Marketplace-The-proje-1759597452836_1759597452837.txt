@@ -1,0 +1,105 @@
+Build me a full-stack web application called “ReCircle – A Circular Economy Marketplace.”
+
+The project should look and function exactly like the attached dashboard screenshot (dark theme, modern UI, sidebar navigation, cards, and search filters).
+
+🖥️ Features & UI Requirements
+
+Navigation Sidebar (left side) with:
+
+Dashboard
+
+My Listings (with badge count)
+
+Find Resources
+
+Matches (with badge count)
+
+Messages (with badge count)
+
+Analytics
+
+Settings
+
+Dashboard Page:
+
+Stats Cards (with icons + values):
+
+Total Listings
+
+Active Connections
+
+Waste Processed (in tons)
+
+Green Points
+
+Tabs: Browse Listings, AI Matches, Business Profile
+
+Search Section (with filters):
+
+Search bar for keywords
+
+Dropdowns: Waste Type, Location, Quantity Range
+
+Search button
+
+Available Listings Section (cards for each listing):
+
+Title, Company/Business name + category
+
+Waste type, quantity, frequency tags
+
+Description
+
+Status badge (Available, Pending, etc.)
+
+Green Impact Box (Sidebar bottom):
+
+Shows user’s impact summary
+
+Example: “You’ve helped divert 2.5 tons of waste this month!”
+
+Button: View Impact Report
+
+Color Theme: Dark theme with modern accent colors (orange/brown for highlights).
+
+⚙️ Functionality Requirements
+
+Listings System: Businesses can create waste listings with type, quantity, frequency, and description.
+
+Search & Filter: Users can search waste by type, location, and quantity range.
+
+Matches: AI-powered (basic rule-based matching at first) to connect waste generators with seekers.
+
+Messaging System: Businesses can send/receive messages.
+
+Analytics Dashboard: Show waste diverted, credits earned, active deals.
+
+Credit System: Sellers earn credits for successful exchanges. Credits can be redeemed for offers (just store in DB for now).
+
+Impact Report: Track and display total diverted waste & credits.
+
+🛠️ Tech Stack
+
+Frontend: React.js (with Tailwind CSS for styling)
+
+Backend: Node.js + Express.js
+
+Database: MongoDB
+
+Hosting: AWS (later deployable)
+
+API Integration: Google Maps API (for location-based matching/filtering)
+
+✅ Expected Output
+
+A working React + Node.js + MongoDB web app with:
+
+Sidebar navigation
+
+Dashboard UI identical to the screenshot
+
+Listings, search filters, and status tags
+
+Credit-based incentive system (basic logic)
+
+Dark theme design
